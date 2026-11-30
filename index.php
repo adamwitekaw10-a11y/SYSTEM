@@ -7,6 +7,7 @@ $APP_CONFIG = load_config();
 $db = open_price_store(resolve_data_path($APP_CONFIG));
 $offerStore = open_offer_store(resolve_offer_data_path($APP_CONFIG));
 $contactStore = open_contact_store(resolve_contact_data_path($APP_CONFIG));
+$reviewsStore = open_reviews_store(resolve_reviews_data_path($APP_CONFIG));
 set_site_contact($contactStore->get());
 
 $method = request_method();
@@ -170,6 +171,57 @@ if ($method === 'POST') {
         redirect_to('/admin', $APP_CONFIG);
     }
 
+    if ($path === '/admin/opinie') {
+        if (!require_mutations($APP_CONFIG, $form)) {
+            exit;
+        }
+        $payload = normalize_review_input($form);
+        if ($payload === null) {
+            set_flash('Uzupełnij autora, treść i ocenę (1–5).');
+            redirect_to('/admin/opinie', $APP_CONFIG);
+        }
+        $reviewsStore->create(
+            $payload['author'],
+            $payload['body'],
+            $payload['rating'],
+            $payload['from_google']
+        );
+        rotate_csrf_token();
+        set_flash('Dodano opinię.');
+        redirect_to('/admin/opinie', $APP_CONFIG);
+    }
+
+    if (preg_match('#^/admin/opinie/(\d+)$#', $path, $m)) {
+        if (!require_mutations($APP_CONFIG, $form)) {
+            exit;
+        }
+        $payload = normalize_review_input($form);
+        if ($payload === null) {
+            set_flash('Uzupełnij autora, treść i ocenę (1–5).');
+            redirect_to('/admin/opinie', $APP_CONFIG);
+        }
+        $ok = $reviewsStore->update(
+            (int) $m[1],
+            $payload['author'],
+            $payload['body'],
+            $payload['rating'],
+            $payload['from_google']
+        );
+        rotate_csrf_token();
+        set_flash($ok ? 'Zapisano opinię.' : 'Nie znaleziono opinii.');
+        redirect_to('/admin/opinie', $APP_CONFIG);
+    }
+
+    if (preg_match('#^/admin/opinie/(\d+)/usun$#', $path, $m)) {
+        if (!require_mutations($APP_CONFIG, $form)) {
+            exit;
+        }
+        $ok = $reviewsStore->remove((int) $m[1]);
+        rotate_csrf_token();
+        set_flash($ok ? 'Usunięto opinię.' : 'Nie znaleziono opinii.');
+        redirect_to('/admin/opinie', $APP_CONFIG);
+    }
+
     if ($path === '/admin/konto') {
         if (!require_mutations($APP_CONFIG, $form)) {
             exit;
@@ -234,6 +286,12 @@ if ($path === '/admin/kontakt') {
     exit;
 }
 
+if ($path === '/admin/opinie') {
+    require_admin_page($APP_CONFIG);
+    send_html(200, render_reviews_editor(view_context($flash), $reviewsStore->list()), $APP_CONFIG);
+    exit;
+}
+
 if ($path === '/admin/konto') {
     require_admin_page($APP_CONFIG);
     send_html(
@@ -255,4 +313,8 @@ if (!isset($pages[$path])) {
 }
 
 $renderer = $pages[$path];
-send_html(200, $renderer(view_context($flash)), $APP_CONFIG);
+$ctx = view_context($flash);
+if ($path === '/') {
+    $ctx['reviews'] = $reviewsStore->list();
+}
+send_html(200, $renderer($ctx), $APP_CONFIG);

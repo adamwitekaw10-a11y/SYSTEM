@@ -241,46 +241,42 @@ if (cookieBanner && cookieAccept) {
   });
 }
 
-/* Google reviews widget — auto-mount when section nears viewport (scripts from <template> re-created) */
-const mountReviewsEmbed = (box) => {
-  if (!box || box.classList.contains("is-loaded")) return;
-  const template = box.querySelector("[data-reviews-template]");
-  if (!(template instanceof HTMLTemplateElement)) return;
-  const fragment = template.content.cloneNode(true);
-  const host = document.createElement("div");
-  host.className = "reviews-embed-host";
-  const scripts = [];
-  fragment.querySelectorAll("script").forEach((oldScript) => {
-    const script = document.createElement("script");
-    for (const attr of oldScript.attributes) {
-      script.setAttribute(attr.name, attr.value);
-    }
-    if (oldScript.textContent) script.textContent = oldScript.textContent;
-    scripts.push(script);
-    oldScript.remove();
-  });
-  host.appendChild(fragment);
-  const status = box.querySelector("[data-reviews-status]");
-  if (status) status.remove();
-  box.appendChild(host);
-  scripts.forEach((script) => host.appendChild(script));
-  box.classList.add("is-loaded");
-};
+/* Reviews carousel — 3 cards desktop / 1 card mobile */
+document.querySelectorAll("[data-reviews-carousel]").forEach((root) => {
+  const slides = [...root.querySelectorAll("[data-reviews-slide]")];
+  if (slides.length === 0) return;
+  const prevBtn = root.querySelector("[data-reviews-prev]");
+  const nextBtn = root.querySelector("[data-reviews-next]");
+  let index = 0;
 
-document.querySelectorAll("[data-reviews-embed]").forEach((box) => {
-  if (!("IntersectionObserver" in window)) {
-    mountReviewsEmbed(box);
-    return;
-  }
-  const observer = new IntersectionObserver(
-    (entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return;
-      observer.disconnect();
-      mountReviewsEmbed(box);
-    },
-    { rootMargin: "200px 0px", threshold: 0.05 },
-  );
-  observer.observe(box);
+  const perPage = () => (window.matchMedia("(max-width: 900px)").matches ? 1 : 3);
+
+  const nav = root.querySelector(".reviews-nav");
+
+  const render = () => {
+    const page = perPage();
+    const maxStart = Math.max(0, slides.length - page);
+    if (index > maxStart) index = maxStart;
+    slides.forEach((slide, i) => {
+      const visible = i >= index && i < index + page;
+      slide.hidden = !visible;
+    });
+    if (nav) nav.hidden = maxStart <= 0;
+    if (prevBtn) prevBtn.disabled = index <= 0;
+    if (nextBtn) nextBtn.disabled = index >= maxStart;
+  };
+
+  prevBtn?.addEventListener("click", () => {
+    index = Math.max(0, index - perPage());
+    render();
+  });
+  nextBtn?.addEventListener("click", () => {
+    index = Math.min(Math.max(0, slides.length - perPage()), index + perPage());
+    render();
+  });
+
+  window.addEventListener("resize", render);
+  render();
 });
 
 /* Google Maps — load only after explicit click */

@@ -1736,7 +1736,7 @@ input {
   line-height: 1.55;
 }
 
-/* —— Opinie Google (home) —— */
+/* —— Opinie (home, ręczne jak wivat.biz) —— */
 .reviews {
   --reviews-accent: #a00646;
   background:
@@ -1748,7 +1748,7 @@ input {
 
 .reviews-inner {
   display: grid;
-  gap: 1.6rem;
+  gap: 1.35rem;
 }
 
 .reviews-intro {
@@ -1777,6 +1777,33 @@ input {
   line-height: 1.6;
 }
 
+.reviews-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.7rem;
+}
+
+.reviews-summary-google {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 600;
+  color: var(--brand);
+}
+
+.reviews-summary-score {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--brand);
+  line-height: 1;
+}
+
+.reviews-summary-empty {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
 .reviews-google-mark {
   display: inline-flex;
   flex: none;
@@ -1785,48 +1812,51 @@ input {
 
 .reviews-stars {
   display: inline-flex;
-  gap: 0.12rem;
-  color: #e6b422;
+  gap: 0.08rem;
+  color: rgba(74, 16, 39, 0.18);
   font-size: 1.05rem;
   letter-spacing: 0.02em;
   line-height: 1;
 }
 
-.reviews-rating-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.55rem 0.75rem;
-  margin: 0 0 0.85rem;
-}
-
-.reviews-rating-dash {
-  font-size: 1.35rem;
-  font-weight: 600;
-  color: var(--brand);
-  line-height: 1;
+.reviews-star.is-on {
+  color: #e6b422;
 }
 
 .reviews-placeholder-note {
-  margin: 0 0 1.25rem;
+  margin: 0;
   max-width: 38rem;
   color: var(--muted);
   font-size: 0.98rem;
   line-height: 1.55;
 }
 
-.reviews-cards {
+.reviews-carousel {
+  position: relative;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.reviews-track {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
 }
 
 .reviews-card {
+  margin: 0;
   background: #fff;
   border: 1px solid rgba(74, 16, 39, 0.08);
   border-radius: var(--radius);
-  padding: 1.1rem 1.15rem;
+  padding: 1.15rem 1.2rem 1.2rem;
   box-shadow: 0 8px 22px rgba(53, 11, 27, 0.05);
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+}
+
+.reviews-card[hidden] {
+  display: none;
 }
 
 .reviews-card-top {
@@ -1834,34 +1864,67 @@ input {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  margin-bottom: 0.85rem;
 }
 
-.reviews-card-shell-line {
-  height: 0.55rem;
-  border-radius: 999px;
-  background: linear-gradient(90deg, rgba(74, 16, 39, 0.08), rgba(74, 16, 39, 0.03));
-  margin: 0 0 0.45rem;
-}
-
-.reviews-card-shell-line--short {
-  width: 62%;
-  margin-bottom: 0;
-}
-
-.reviews-embed {
-  background: #fff;
-  border: 1px solid rgba(74, 16, 39, 0.08);
-  border-radius: var(--radius);
-  padding: 1.25rem 1.2rem;
-  box-shadow: 0 8px 22px rgba(53, 11, 27, 0.05);
-  min-height: 8rem;
-}
-
-.reviews-embed-status {
-  margin: 0 0 0.75rem;
+.reviews-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  font-size: 0.78rem;
+  font-weight: 600;
   color: var(--muted);
+  white-space: nowrap;
+}
+
+.reviews-badge .reviews-google-mark svg {
+  width: 14px;
+  height: 14px;
+}
+
+.reviews-card-text {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.98rem;
+  line-height: 1.55;
+}
+
+.reviews-card-meta {
+  margin: 0;
+}
+
+.reviews-card-author {
+  font-style: normal;
+  font-weight: 650;
+  color: var(--brand);
   font-size: 0.95rem;
+}
+
+.reviews-nav {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.45rem;
+}
+
+.reviews-nav-btn {
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 999px;
+  border: 1px solid rgba(74, 16, 39, 0.16);
+  background: #fff;
+  color: var(--brand);
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.reviews-nav-btn:hover {
+  border-color: var(--reviews-accent);
+  color: var(--reviews-accent);
+}
+
+.reviews-nav-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 .reviews-cta-btn {
@@ -1878,16 +1941,46 @@ input {
 }
 
 .reviews-cta {
-  margin: 0.35rem 0 0;
+  margin: 0.2rem 0 0;
+}
+
+.reviews-editor-row {
+  align-items: flex-start;
+}
+
+.reviews-editor-form {
+  display: grid;
+  gap: 0.65rem;
+  flex: 1;
+}
+
+.reviews-editor-form label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.reviews-editor-body textarea {
+  width: min(40rem, 100%);
+  min-height: 5.5rem;
+  resize: vertical;
+}
+
+.reviews-editor-check {
+  display: flex !important;
+  align-items: center;
+  gap: 0.45rem;
+  grid-auto-flow: column;
+}
+
+.reviews-editor-empty {
+  list-style: none;
+  color: var(--muted);
+  padding: 0.4rem 0 0.8rem;
 }
 
 @media (max-width: 900px) {
-  .reviews-cards {
-    grid-template-columns: 1fr;
-  }
-
-  .reviews-card--shell:nth-child(n + 2) {
-    display: none;
+  .reviews-track {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

@@ -30,9 +30,9 @@ php -S 127.0.0.1:8080 router.php
 Strona: http://127.0.0.1:8080  
 Logowanie: `/logowanie` (użytkownik `admin`).
 
-Po zalogowaniu: `/admin` (oferta, cennik, kontakt, konto). Edytor oferty: TinyMCE w `public/vendor/tinymce`.
+Po zalogowaniu: `/admin` (oferta, cennik, opinie, kontakt, konto). Edytor oferty: TinyMCE w `public/vendor/tinymce`.
 
-Opinie Google na home: sekcja z CTA do wizytówki. Aby pokazać widget (Trustindex itd.), wklej kod do `config.php` (`google_reviews_embed`), `data/google-reviews.html` (wzorzec: `data/google-reviews.html.example`) albo env `GOOGLE_REVIEWS_EMBED`. Bez embedu jest placeholder bez fikcyjnych opinii. Gdy embed jest ustawiony, widget ładuje się leniwie (IntersectionObserver) przy przewinięciu do sekcji.
+Opinie na home: ręczne karty z panelu `/admin/opinie` (autor, treść, gwiazdki 1–5, opcjonalnie „z Google”). Karuzela 3/1 + przycisk do wizytówki Google. Bez zewnętrznego widgetu (Trustindex).
 
 ## FTP / ALTe
 
@@ -45,5 +45,6 @@ W skrócie: wrzuć zawartość paczki do `public_html`, skopiuj `config.example.
 - Cennik: `data/cennik.sqlite` lub `data/cennik.json`
 - Oferta: `data/oferta.sqlite` lub `data/oferta.json`
 - Kontakt: `data/kontakt.sqlite` lub `data/kontakt.json`
+- Opinie: `data/opinie.sqlite` lub `data/opinie.json`
 - Auth: `data/admin-auth.json` (po zmianie hasła w panelu)
 - Katalog `data/` zablokowany przez `.htaccess` / `router.php`

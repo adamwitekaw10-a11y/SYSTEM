@@ -297,7 +297,7 @@ function layout(array $opts): string
   <link rel="alternate icon" href="/img/ico.jpg" type="image/jpeg">
   <link rel="apple-touch-icon" href="/img/ico.jpg">
   ' . $preloadLinks . '
-  <link rel="stylesheet" href="/css/style.min.css?v=72">
+  <link rel="stylesheet" href="/css/style.min.css?v=73">
   <script type="application/ld+json">' . $jsonLd . '</script>
 </head>
 <body>
@@ -323,7 +323,7 @@ function layout(array $opts): string
   ' . render_footer_cta($active) . '
   ' . render_site_footer(is_string($sessionUser) ? $sessionUser : null) . '
   ' . render_cookie_banner() . '
-  <script src="/js/site.js?v=22" defer></script>
+  <script src="/js/site.js?v=23" defer></script>
 </body>
 </html>';
 }
@@ -618,7 +618,7 @@ function render_home(array $ctx): string
         </div>
       </div>
     </section>
-    ' . render_google_reviews_section($ctx) . '';
+    ' . render_reviews_section($ctx) . '';
 
     return layout(array_merge($ctx, [
         'title' => 'Księgowość Biuro AS - Biuro Rachunkowe Nowy Sącz',
@@ -643,60 +643,90 @@ function render_home(array $ctx): string
     ]));
 }
 
-/**
- * Sekcja opinii Google na home — bez fikcyjnych recenzji / ocen.
- * Embed (Trustindex itd.) tylko z config / data/google-reviews.html; lazy + po zauważeniu cookies.
- */
-function render_google_reviews_section(array $ctx = []): string
+function reviews_google_mark_html(): string
 {
-    $embed = resolve_google_reviews_embed();
-    $hasEmbed = $embed !== '';
-    $share = GOOGLE_REVIEWS_SHARE_URL;
-    $googleMark = '<span class="reviews-google-mark" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="20" height="20" focusable="false">
+    return '<span class="reviews-google-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="18" height="18" focusable="false">
         <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/>
         <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
         <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18A10.96 10.96 0 0 0 1 12c0 1.77.42 3.45 1.18 4.93l3.66-2.84z"/>
         <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
       </svg>
     </span>';
-    $stars = '<span class="reviews-stars" aria-hidden="true">'
-        . str_repeat('<span class="reviews-star">★</span>', 5)
-        . '</span>';
+}
 
-    $slot = '';
-    if ($hasEmbed) {
-        $slot = '<div class="reviews-embed" data-reviews-embed>
-      <p class="reviews-embed-status" data-reviews-status>Ładowanie opinii Google…</p>
-      <template data-reviews-template>' . $embed . '</template>
+/**
+ * Sekcja opinii na home — ręczne karty z panelu /admin/opinie (wzór jak wivat.biz).
+ * Karuzela: 3 karty na desktopie, 1 na mobile. Bez daty/czasu. CTA do wizytówki Google.
+ *
+ * @param array{reviews?:list<array{id:int,author:string,body:string,rating:int,from_google:bool,position:int}>} $ctx
+ */
+function render_reviews_section(array $ctx = []): string
+{
+    $items = isset($ctx['reviews']) && is_array($ctx['reviews']) ? $ctx['reviews'] : [];
+    $share = GOOGLE_REVIEWS_SHARE_URL;
+    $googleMark = reviews_google_mark_html();
+    $avg = reviews_average_rating($items);
+    $count = count($items);
+
+    $summary = '<div class="reviews-summary">
+      <span class="reviews-summary-google">' . $googleMark . ' <span>Google</span></span>';
+    if ($avg !== null) {
+        $avgLabel = fmod($avg, 1.0) === 0.0 ? (string) (int) $avg : number_format($avg, 1, ',', '');
+        $summary .= '<span class="reviews-summary-score">' . e($avgLabel) . '</span>'
+            . reviews_stars_html((int) round($avg))
+            . '<span class="visually-hidden">Średnia ocena ' . e($avgLabel) . ' na 5, na podstawie '
+            . e((string) $count) . ' opinii na stronie.</span>';
+    } else {
+        $summary .= '<span class="reviews-summary-empty">Dodaj opinie w panelu administracyjnym.</span>';
+    }
+    $summary .= '</div>';
+
+    if ($count === 0) {
+        $slot = '<div class="reviews-empty">
+      <p class="reviews-placeholder-note">Opinie klientów zobaczysz w wizytówce Google. Wybrane recenzje możesz dodać ręcznie w panelu (Opinie).</p>
     </div>';
     } else {
-        $cards = '';
-        for ($i = 0; $i < 3; $i++) {
-            $cards .= '<div class="reviews-card reviews-card--shell" aria-hidden="true">
-        <div class="reviews-card-top">' . $googleMark . $stars . '</div>
-        <p class="reviews-card-shell-line"></p>
-        <p class="reviews-card-shell-line reviews-card-shell-line--short"></p>
+        $slides = '';
+        foreach ($items as $item) {
+            $rating = (int) $item['rating'];
+            $badge = !empty($item['from_google'])
+                ? '<span class="reviews-badge">' . $googleMark . ' z Google</span>'
+                : '';
+            $slides .= '<blockquote class="reviews-card" data-reviews-slide>
+        <div class="reviews-card-top">'
+                . reviews_stars_html($rating)
+                . $badge
+                . '</div>
+        <p class="reviews-card-text">' . nl2br(e((string) $item['body']), false) . '</p>
+        <footer class="reviews-card-meta">
+          <cite class="reviews-card-author">' . e((string) $item['author']) . '</cite>
+        </footer>
+      </blockquote>';
+        }
+
+        $nav = '';
+        if ($count > 1) {
+            $nav = '<div class="reviews-nav">
+        <button type="button" class="reviews-nav-btn" data-reviews-prev aria-label="Poprzednie opinie">‹</button>
+        <button type="button" class="reviews-nav-btn" data-reviews-next aria-label="Następne opinie">›</button>
       </div>';
         }
-        $slot = '<div class="reviews-placeholder">
-      <div class="reviews-rating-row" aria-hidden="true">
-        ' . $googleMark . '
-        <span class="reviews-rating-dash">—</span>
-        ' . $stars . '
-      </div>
-      <p class="reviews-placeholder-note">Opinie klientów zobaczysz w wizytówce Google. Na stronie możesz później osadzić darmowy widget (np. Trustindex).</p>
-      <div class="reviews-cards" aria-hidden="true">' . $cards . '</div>
+
+        $slot = '<div class="reviews-carousel" data-reviews-carousel data-reviews-count="' . e((string) $count) . '">
+      <div class="reviews-track" data-reviews-track>' . $slides . '</div>
+      ' . $nav . '
     </div>';
     }
 
-    return '<section class="reviews" aria-labelledby="reviews-heading" data-reviews-section' . ($hasEmbed ? ' data-reviews-has-embed' : '') . '>
+    return '<section class="reviews" id="opinie" aria-labelledby="reviews-heading" data-reviews-section>
     <div class="wrap reviews-inner">
       <div class="reviews-intro">
         <p class="eyebrow">Opinie Google</p>
         <h2 id="reviews-heading">Zaufanie potwierdzone opiniami klientów</h2>
         <p class="reviews-sub">Poznaj doświadczenia przedsiębiorców, którzy powierzyli nam swoją księgowość.</p>
       </div>
+      ' . $summary . '
       ' . $slot . '
       <p class="reviews-cta">
         <a class="button reviews-cta-btn" href="' . e($share) . '" target="_blank" rel="noopener noreferrer">Zobacz wszystkie opinie w Google <span aria-hidden="true">→</span></a>
@@ -831,6 +861,11 @@ function admin_edit_choices(array $offer): array
             'href' => '/cennik',
             'label' => 'Cennik',
             'hint' => 'Dodawanie, zmiana i usuwanie pozycji cennika.',
+        ],
+        [
+            'href' => '/admin/opinie',
+            'label' => 'Opinie',
+            'hint' => 'Ręczne karty opinii na stronie głównej (autor, treść, gwiazdki).',
         ],
         [
             'href' => '/admin/kontakt',
@@ -1125,6 +1160,79 @@ function render_contact_editor(array $ctx, array $contact): string
     return layout(array_merge($ctx, [
         'title' => 'Dane kontaktowe - Biuro rachunkowe AS Nowy Sącz - Księgowość',
         'description' => 'Edycja danych kontaktowych Biura Rachunkowego AS.',
+        'active' => '',
+        'main' => $main,
+    ]));
+}
+
+/**
+ * @param list<array{id:int,author:string,body:string,rating:int,from_google:bool,position:int}> $items
+ */
+function render_reviews_editor(array $ctx, array $items): string
+{
+    $csrf = e((string) $ctx['csrf']);
+    $rows = '';
+    foreach ($items as $item) {
+        $id = (int) $item['id'];
+        $rating = (int) $item['rating'];
+        $options = '';
+        for ($i = 5; $i >= 1; $i--) {
+            $sel = $i === $rating ? ' selected' : '';
+            $options .= '<option value="' . $i . '"' . $sel . '>' . $i . ' ★</option>';
+        }
+        $checked = !empty($item['from_google']) ? ' checked' : '';
+        $rows .= '<li class="editor-row reviews-editor-row">
+        <form method="post" action="/admin/opinie/' . $id . '" class="reviews-editor-form">
+          <input type="hidden" name="csrf" value="' . $csrf . '">
+          <label>Autor <input name="author" required maxlength="80" value="' . e((string) $item['author']) . '"></label>
+          <label>Ocena <select name="rating" required>' . $options . '</select></label>
+          <label class="reviews-editor-check"><input type="checkbox" name="from_google" value="1"' . $checked . '> z Google</label>
+          <label class="reviews-editor-body">Treść
+            <textarea name="body" required maxlength="1200" rows="4">' . e((string) $item['body']) . '</textarea>
+          </label>
+          <button type="submit">Zapisz</button>
+        </form>
+        <form method="post" action="/admin/opinie/' . $id . '/usun" data-confirm="Usunąć tę opinię?">
+          <input type="hidden" name="csrf" value="' . $csrf . '">
+          <button type="submit" class="danger">Usuń</button>
+        </form>
+      </li>';
+    }
+
+    if ($rows === '') {
+        $rows = '<li class="reviews-editor-empty">Brak opinii — dodaj pierwszą poniżej. Sekcja na stronie głównej pokaże CTA do Google.</li>';
+    }
+
+    $addOptions = '';
+    for ($i = 5; $i >= 1; $i--) {
+        $sel = $i === 5 ? ' selected' : '';
+        $addOptions .= '<option value="' . $i . '"' . $sel . '>' . $i . ' ★</option>';
+    }
+
+    $main = '<article class="wrap offer-admin">
+    <p class="offer-admin-back"><a href="/admin">← Wróć do wyboru</a></p>
+    <h1>Opinie na stronie głównej</h1>
+    <p>Ręczne karty jak na wivat.biz — autor, treść i gwiazdki. Bez daty ani godziny. Opcjonalnie zaznacz „z Google”, jeśli recenzja pochodzi z wizytówki.</p>
+    <section class="editor reviews-editor">
+      <h2>Istniejące opinie</h2>
+      <ul class="editor-list">' . $rows . '</ul>
+      <h3>Nowa opinia</h3>
+      <form class="editor-add reviews-editor-form" method="post" action="/admin/opinie">
+        <input type="hidden" name="csrf" value="' . $csrf . '">
+        <label>Autor <input name="author" required maxlength="80" placeholder="np. Anna K."></label>
+        <label>Ocena <select name="rating" required>' . $addOptions . '</select></label>
+        <label class="reviews-editor-check"><input type="checkbox" name="from_google" value="1" checked> z Google</label>
+        <label class="reviews-editor-body">Treść
+          <textarea name="body" required maxlength="1200" rows="4" placeholder="Treść opinii klienta…"></textarea>
+        </label>
+        <button type="submit">Dodaj opinię</button>
+      </form>
+    </section>
+  </article>';
+
+    return layout(array_merge($ctx, [
+        'title' => 'Opinie - Biuro rachunkowe AS Nowy Sącz - Księgowość',
+        'description' => 'Edycja opinii klientów na stronie głównej Biura Rachunkowego AS.',
         'active' => '',
         'main' => $main,
     ]));

@@ -25,8 +25,6 @@ function load_config(): array
         'site_url' => 'https://www.biuro-as.pl',
         'trust_proxy' => 0,
         'data_path' => '',
-        // HTML widgetu Trustindex (lub pusty — wtedy placeholder). Alternatywa: data/google-reviews.html / env GOOGLE_REVIEWS_EMBED
-        'google_reviews_embed' => '',
     ];
 
     $file = app_root() . '/config.php';
@@ -64,10 +62,6 @@ function load_config(): array
     if (is_string($envData) && $envData !== '') {
         $config['data_path'] = $envData;
     }
-    $envReviews = getenv('GOOGLE_REVIEWS_EMBED');
-    if (is_string($envReviews) && $envReviews !== '') {
-        $config['google_reviews_embed'] = $envReviews;
-    }
 
     $config['site_url'] = rtrim((string) $config['site_url'], '/');
     $config['admin_username'] = (string) $config['admin_username'];
@@ -75,7 +69,6 @@ function load_config(): array
     $config['admin_password_hash'] = (string) $config['admin_password_hash'];
     $config['trust_proxy'] = (int) $config['trust_proxy'];
     $config['data_path'] = (string) $config['data_path'];
-    $config['google_reviews_embed'] = (string) ($config['google_reviews_embed'] ?? '');
 
     return $config;
 }
