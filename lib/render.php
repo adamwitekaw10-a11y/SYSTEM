@@ -1299,9 +1299,10 @@ function render_privacy(array $ctx): string
       <p>Strona używa niezbędnego cookie sesji <code>sid</code> (HttpOnly, SameSite=Lax). Szczegóły: <a href="/polityka-cookies">polityka cookies</a>.</p>
       <h2>Mapa Google</h2>
       <p>Na stronie <a href="/kontakt">Kontakt</a> mapa Google Maps nie ładuje się automatycznie. Dopiero po kliknięciu „Pokaż mapę” przeglądarka łączy się z serwerami Google, które mogą przetwarzać adres IP i inne dane techniczne oraz ustawiać własne cookies zgodnie z polityką Google.</p>
-      <p>Na stronie głównej, gdy skonfigurowany jest widget opinii Google (np. Trustindex), skrypt zewnętrzny ładuje się leniwie po wejściu sekcji w widoczny obszar strony (Intersection Observer). Wtedy przeglądarka może połączyć się z serwerami dostawcy widgetu oraz Google (m.in. treści opinii i zasoby graficzne). Nie publikujemy na stronie fikcyjnych opinii ani sztucznej oceny w danych strukturalnych. Szczegóły przetwarzania przez dostawców: ich własne polityki (Trustindex / Google).</p>
+      <h2>Opinie na stronie głównej</h2>
+      <p>Wybrane opinie klientów na stronie głównej pochodzą z panelu administracyjnego serwisu (treść przechowywana lokalnie). Nie ładujemy zewnętrznego widgetu opinii. Przycisk „Zobacz wszystkie opinie w Google” prowadzi do publicznej wizytówki Google — po kliknięciu przeglądarka łączy się z serwerami Google zgodnie z ich polityką.</p>
       <h2>Odbiorcy danych</h2>
-      <p>Dane mogą być powierzane podmiotom obsługującym hosting lub infrastrukturę IT, wyłącznie w zakresie niezbędnym do działania serwisu. Przy załadowaniu mapy odbiorcą danych technicznych staje się Google.</p>
+      <p>Dane mogą być powierzane podmiotom obsługującym hosting lub infrastrukturę IT, wyłącznie w zakresie niezbędnym do działania serwisu. Przy załadowaniu mapy lub przejściu do wizytówki Google odbiorcą danych technicznych staje się Google.</p>
       <h2>Okres przechowywania</h2>
       <p>Cookie sesji wygasa po 8 godzinach lub wcześniej po wylogowaniu / restarcie serwera. Dane z korespondencji przechowujemy przez czas potrzebny do obsługi sprawy oraz wynikający z przepisów (np. rachunkowych i podatkowych).</p>
       <h2>Prawa osób</h2>
@@ -1347,7 +1348,7 @@ function render_cookies(array $ctx): string
       <h2>Preferencja banera</h2>
       <p>Po kliknięciu „Rozumiem” w banerze informacyjnym zapisujemy w <code>localStorage</code> przeglądarki informację, że komunikat został zamknięty. Nie jest to cookie HTTP i nie służy do śledzenia.</p>
       <h2>Cookies / dane podmiotów trzecich</h2>
-      <p>Nie używamy narzędzi analitycznych ani reklamowych. Mapę Google na stronie kontaktu ładujemy dopiero po kliknięciu „Pokaż mapę”. Opcjonalny widget opinii Google na stronie głównej (np. Trustindex), jeśli jest skonfigurowany, ładuje się leniwie gdy sekcja wchodzi w widok — wtedy Google lub dostawca widgetu może ustawić własne cookies i przetwarzać dane zgodnie ze swoimi zasadami.</p>
+      <p>Nie używamy narzędzi analitycznych ani reklamowych. Mapę Google na stronie kontaktu ładujemy dopiero po kliknięciu „Pokaż mapę”. Opinie na stronie głównej są treścią własną serwisu (bez zewnętrznego widgetu); dopiero kliknięcie w link do wizytówki Google może spowodować połączenie z serwerami Google i ich cookies zgodnie z ich zasadami.</p>
       <h2>Zarządzanie</h2>
       <p>Cookies można usuwać lub blokować w ustawieniach przeglądarki. Zablokowanie <code>sid</code> uniemożliwi logowanie do edycji cennika. Mapę można po prostu nie uruchamiać.</p>
       <p>Więcej o przetwarzaniu danych: <a href="/polityka-prywatnosci">polityka prywatności</a>.</p>
