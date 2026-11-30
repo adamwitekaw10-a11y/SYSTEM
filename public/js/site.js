@@ -52,13 +52,7 @@ if (heroSlider) {
     const setSlide = (next) => {
       index = (next + slides.length) % slides.length;
       slides.forEach((slide, slideIndex) => {
-        const active = slideIndex === index;
-        slide.classList.toggle("is-active", active);
-        if (active) {
-          slide.style.animation = "none";
-          void slide.offsetWidth;
-          slide.style.animation = "";
-        }
+        slide.classList.toggle("is-active", slideIndex === index);
       });
       [...dots.children].forEach((dot, dotIndex) => {
         dot.setAttribute("aria-selected", dotIndex === index ? "true" : "false");
@@ -247,6 +241,44 @@ if (cookieBanner && cookieAccept) {
   });
 }
 
+/* Reviews carousel — 3 cards desktop / 1 card mobile */
+document.querySelectorAll("[data-reviews-carousel]").forEach((root) => {
+  const slides = [...root.querySelectorAll("[data-reviews-slide]")];
+  if (slides.length === 0) return;
+  const prevBtn = root.querySelector("[data-reviews-prev]");
+  const nextBtn = root.querySelector("[data-reviews-next]");
+  let index = 0;
+
+  const perPage = () => (window.matchMedia("(max-width: 900px)").matches ? 1 : 3);
+
+  const nav = root.querySelector(".reviews-nav");
+
+  const render = () => {
+    const page = perPage();
+    const maxStart = Math.max(0, slides.length - page);
+    if (index > maxStart) index = maxStart;
+    slides.forEach((slide, i) => {
+      const visible = i >= index && i < index + page;
+      slide.hidden = !visible;
+    });
+    if (nav) nav.hidden = maxStart <= 0;
+    if (prevBtn) prevBtn.disabled = index <= 0;
+    if (nextBtn) nextBtn.disabled = index >= maxStart;
+  };
+
+  prevBtn?.addEventListener("click", () => {
+    index = Math.max(0, index - perPage());
+    render();
+  });
+  nextBtn?.addEventListener("click", () => {
+    index = Math.min(Math.max(0, slides.length - perPage()), index + perPage());
+    render();
+  });
+
+  window.addEventListener("resize", render);
+  render();
+});
+
 /* Google Maps — load only after explicit click */
 document.querySelectorAll("[data-map-embed]").forEach((box) => {
   const button = box.querySelector("[data-map-load]");
@@ -269,6 +301,20 @@ if (offerTabsRoot) {
   const panels = [...offerTabsRoot.querySelectorAll("[data-offer-panel]")];
   const validIds = new Set(tabs.map((tab) => tab.getAttribute("data-offer-tab")));
 
+  const hydrateDeferredMedia = (panel) => {
+    panel.querySelectorAll("source[data-srcset]").forEach((source) => {
+      source.setAttribute("srcset", source.getAttribute("data-srcset") || "");
+      source.removeAttribute("data-srcset");
+    });
+    panel.querySelectorAll("img[data-src]").forEach((img) => {
+      const src = img.getAttribute("data-src");
+      if (src) {
+        img.setAttribute("src", src);
+        img.removeAttribute("data-src");
+      }
+    });
+  };
+
   const activateOfferTab = (id, { updateHash = true } = {}) => {
     if (!validIds.has(id)) id = "ksiegowosc";
     tabs.forEach((tab) => {
@@ -281,6 +327,7 @@ if (offerTabsRoot) {
       const selected = panel.getAttribute("data-offer-panel") === id;
       panel.classList.toggle("is-active", selected);
       panel.hidden = !selected;
+      if (selected) hydrateDeferredMedia(panel);
     });
     if (updateHash) {
       const next = `#${id}`;
